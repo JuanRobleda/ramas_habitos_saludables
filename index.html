@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hábitos saludables — Progreso</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#111836; --muted:#9fb3ff; --accent:#5b8cff;
+      --text:#eef1ff; --ok:#32d583; --warn:#f59e0b; --over:#22c55e; --border:#243260;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif,system-ui,Segoe UI,Roboto,Arial;
+      background: radial-gradient(1200px 600px at 20% -10%, #15214a 0%, transparent 60%),
+                  radial-gradient(1200px 600px at 120% 10%, #0f1b3d 0%, transparent 60%), var(--bg);
+      color:var(--text);
+    }
+    .wrap{max-width:860px; margin:auto; padding:24px}
+    h1{margin:0 0 4px 0; font-size:28px}
+    .caption{color:var(--muted); margin:0 0 24px 0}
+    .card{
+      background: linear-gradient(180deg, #0e1540, #0b1233);
+      border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .row{display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .chip{
+      display:inline-block; padding:5px 10px; border-radius:999px;
+      border:1px solid var(--border); color:var(--muted); font-size:12px
+    }
+    .bar{height:16px; background:#0a1130; border:1px solid var(--border); border-radius:999px; overflow:hidden}
+    .fill{height:100%; width:0%}
+    .title{font-size:18px; margin:0 0 4px 0}
+    .sub{color:var(--muted); margin:0 0 12px 0}
+    .metrics{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-top:10px}
+    .metric{background:#0a1230; border:1px solid var(--border); border-radius:12px; padding:10px}
+    .metric .k{color:var(--muted); font-size:12px}
+    .metric .v{font-weight:600}
+    @media (max-width:640px){ .metrics{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Hábitos saludables</h1>
+    <p class="caption">Vista de progreso — barras basadas en metas (valores simulados en variables).</p>
+    <p class="caption" id="userLine"></p>
+
+    <!-- Tarjeta Agua -->
+    <div class="card" id="cardAgua">
+      <p class="title">Hidratación 💧</p>
+      <p class="sub" id="subAgua"></p>
+      <div class="row">
+        <span class="chip" id="pctAgua">0%</span>
+      </div>
+      <div class="bar" aria-label="Progreso Agua"><div class="fill" id="fillAgua"></div></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">Actual</div><div class="v" id="actAgua"></div></div>
+        <div class="metric"><div class="k">Meta</div><div class="v" id="metaAgua"></div></div>
+        <div class="metric"><div class="k">Estado</div><div class="v" id="estadoAgua"></div></div>
+      </div>
+    </div>
+
+    <!-- Tarjeta Sueño -->
+    <div class="card" id="cardSueno">
+      <p class="title">Tiempo de sueño 💤</p>
+      <p class="sub" id="subSueno"></p>
+      <div class="row">
+        <span class="chip" id="pctSueno">0%</span>
+      </div>
+      <div class="bar" aria-label="Progreso Sueño"><div class="fill" id="fillSueno"></div></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">Actual</div><div class="v" id="actSueno"></div></div>
+        <div class="metric"><div class="k">Meta</div><div class="v" id="metaSueno"></div></div>
+        <div class="metric"><div class="k">Estado</div><div class="v" id="estadoSueno"></div></div>
+      </div>
+    </div>
+
+    <!-- Tarjeta Actividad -->
+    <div class="card" id="cardAct">
+      <p class="title">Actividad física 🏃‍♀️</p>
+      <p class="sub" id="subAct"></p>
+      <div class="row">
+        <span class="chip" id="pctAct">0%</span>
+      </div>
+      <div class="bar" aria-label="Progreso Actividad"><div class="fill" id="fillAct"></div></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">Actual</div><div class="v" id="actAct"></div></div>
+        <div class="metric"><div class="k">Meta</div><div class="v" id="metaAct"></div></div>
+        <div class="metric"><div class="k">Estado</div><div class="v" id="estadoAct"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========= CONFIGURACIÓN (EDITA ESTAS VARIABLES) =========
+    const USUARIO = "Juan";          // nombre visible
+    const DIA_TEXTO = "Hoy";         // etiqueta de día
+    const SEMANA_TEXTO = "Esta semana";
+
+    // Metas
+    const META_AGUA_L_DIA   = 2.0;   // litros por día
+    const META_SUENO_H_DIA  = 8.0;   // horas por noche
+    const META_ACT_MIN_SEM  = 150;   // minutos por semana (OMS)
+
+    // Progreso actual (simulado)
+    const AGUA_ACTUAL_L   = 1.2;     // litros consumidos hoy
+    const SUENO_ACTUAL_H  = 6.5;     // horas dormidas última noche
+    const ACT_ACTUAL_MIN  = 90;      // minutos acumulados en la semana
+    // =========================================================
+
+    const clampPct = (p)=> Math.max(0, Math.min(100, Math.round(p)));
+    const pct = (actual, meta)=> meta>0? clampPct((actual/meta)*100): 0;
+
+    function estado(actual, meta, unidad){
+      if (!(meta>0)) return "Meta no definida";
+      const diff = +(meta - actual).toFixed(1);
+      if (diff>0) return `Te faltan ${diff} ${unidad}`;
+      if (diff<0) return `¡Superaste por ${Math.abs(diff)} ${unidad}!`;
+      return "Meta exacta alcanzada";
+    }
+
+    function paintBar(fillEl, percent){
+      fillEl.style.width = percent + "%";
+      // color en función del avance
+      let color = "#3b82f6";      // base
+      if (percent >= 100) color = getComputedStyle(document.documentElement).getPropertyValue('--over').trim();
+      else if (percent >= 70) color = getComputedStyle(document.documentElement).getPropertyValue('--ok').trim();
+      else if (percent >= 40) color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      else color = getComputedStyle(document.documentElement).getPropertyValue('--warn').trim();
+      fillEl.style.background = `linear-gradient(90deg, ${color}, ${color})`;
+    }
+
+    // Render
+    document.getElementById("userLine").textContent = `Usuario: ${USUARIO}`;
+    // Agua
+    document.getElementById("subAgua").textContent = `Consumo de agua ${DIA_TEXTO}`;
+    document.getElementById("actAgua").textContent = `${AGUA_ACTUAL_L.toFixed(1)} L`;
+    document.getElementById("metaAgua").textContent = `${META_AGUA_L_DIA.toFixed(1)} L`;
+    document.getElementById("estadoAgua").textContent = estado(AGUA_ACTUAL_L, META_AGUA_L_DIA, "L");
+    const pAgua = pct(AGUA_ACTUAL_L, META_AGUA_L_DIA);
+    document.getElementById("pctAgua").textContent = pAgua + "%";
+    paintBar(document.getElementById("fillAgua"), pAgua);
+
+    // Sueño
+    document.getElementById("subSueno").textContent = `Horas de sueño ${DIA_TEXTO}`;
+    document.getElementById("actSueno").textContent = `${SUENO_ACTUAL_H.toFixed(1)} h`;
+    document.getElementById("metaSueno").textContent = `${META_SUENO_H_DIA.toFixed(1)} h`;
+    document.getElementById("estadoSueno").textContent = estado(SUENO_ACTUAL_H, META_SUENO_H_DIA, "h");
+    const pSueno = pct(SUENO_ACTUAL_H, META_SUENO_H_DIA);
+    document.getElementById("pctSueno").textContent = pSueno + "%";
+    paintBar(document.getElementById("fillSueno"), pSueno);
+
+    // Actividad física
+    document.getElementById("subAct").textContent = `Minutos de actividad ${SEMANA_TEXTO}`;
+    document.getElementById("actAct").textContent = `${ACT_ACTUAL_MIN} min`;
+    document.getElementById("metaAct").textContent = `${META_ACT_MIN_SEM} min`;
+    document.getElementById("estadoAct").textContent = estado(ACT_ACTUAL_MIN, META_ACT_MIN_SEM, "min");
+    const pAct = pct(ACT_ACTUAL_MIN, META_ACT_MIN_SEM);
+    document.getElementById("pctAct").textContent = pAct + "%";
+    paintBar(document.getElementById("fillAct"), pAct);
+  </script>
+</body>
+</html>
